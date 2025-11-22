@@ -37,4 +37,26 @@ function deleteRecord(id) {
   return record;
 }
 
-module.exports = { addRecord, listRecords, updateRecord, deleteRecord };
+module.exports = { addRecord, listRecords, updateRecord, deleteRecord, searchRecords };
+
+function searchRecords(keyword) {
+  // Get all records from database
+  const data = fileDB.readDB();
+  
+  // Convert search keyword to lowercase for case-insensitive search
+  const searchTerm = keyword.toLowerCase();
+  
+  // Filter records where name or id contains the search term
+  const results = data.filter(record => {
+    // Convert record name to lowercase and check if it includes search term
+    const nameMatch = record.name.toLowerCase().includes(searchTerm);
+    
+    // Convert record id to string and check if it includes search term
+    const idMatch = record.id.toString().includes(searchTerm);
+    
+    // Return true if either name or id matches
+    return nameMatch || idMatch;
+  });
+  
+  return results;
+}
