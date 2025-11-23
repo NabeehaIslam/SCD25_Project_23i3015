@@ -17,7 +17,8 @@ function menu() {
 5. Search Records
 6. Sort Records
 7. Export Data
-8. Exit
+8. View Vault Statistics
+9. Exit
 =====================
   `);
 
@@ -128,7 +129,40 @@ function menu() {
         }
         menu();
         break;
-      case '8':
+	case '8':
+        // View Vault Statistics functionality
+        const stats = db.getVaultStatistics();
+        
+        console.log('\n');
+        console.log('=================================');
+        console.log('      Vault Statistics');
+        console.log('=================================');
+        
+        if (stats.totalRecords === 0) {
+          console.log('No records in vault.');
+        } else {
+          console.log(`Total Records: ${stats.totalRecords}`);
+          
+          // Format last modified date
+          const lastModified = stats.lastModified.toLocaleString();
+          console.log(`Last Modified: ${lastModified}`);
+          
+          // Display longest name
+          console.log(`Longest Name: ${stats.longestName} (${stats.longestNameLength} characters)`);
+          
+          // Format earliest record date
+          const earliestDate = stats.earliestRecord.toLocaleDateString();
+          console.log(`Earliest Record: ${earliestDate}`);
+          
+          // Format latest record date
+          const latestDate = stats.latestRecord.toLocaleDateString();
+          console.log(`Latest Record: ${latestDate}`);
+        }
+        
+        console.log('=================================\n');
+        menu();
+        break;
+      case '9':
         console.log('👋 Exiting NodeVault...');
         rl.close();
         break;

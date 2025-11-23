@@ -189,7 +189,53 @@ function exportData() {
   return exportPath;
 }
 
+function getVaultStatistics() {
+  const fs = require('fs');
+  const path = require('path');
+  
+  // Get all records from database
+  const data = fileDB.readDB();
+  
+  // Initialize statistics object
+  const stats = {
+    totalRecords: data.length,
+    lastModified: null,
+    longestName: null,
+    longestNameLength: 0,
+    earliestRecord: null,
+    latestRecord: null
+  };
+  
+  // If no records exist, return empty stats
+  if (data.length === 0) {
+    return stats;
+  }
+  
+  // Get last modified time of vault.json file
+  const dbFilePath = path.join(__dirname, '..', 'data', 'vault.json');
+  const fileStats = fs.statSync(dbFilePath);
+  stats.lastModified = fileStats.mtime;
+  
+  // Find longest name
+  data.forEach(record => {
+    if (record.name.length > stats.longestNameLength) {
+      stats.longestName = record.name;
+      stats.longestNameLength = record.name.length;
+    }
+  });
+  
+  // Sort records by creation date (ID is timestamp)
+  const sortedByDate = [...data].sort((a, b) => a.id - b.id);
+  
+  // Earliest record (smallest ID/timestamp)
+  stats.earliestRecord = new Date(sortedByDate[0].id);
+  
+  // Latest record (largest ID/timestamp)
+  stats.latestRecord = new Date(sortedByDate[sortedByDate.length - 1].id);
+  
+  return stats;
+}
 
-module.exports = { addRecord, listRecords, updateRecord, deleteRecord, searchRecords, sortRecords, exportData };
+module.exports = { addRecord, listRecords, updateRecord, deleteRecord, searchRecords, sortRecords, exportData, getVaultStatistics };
 
 
