@@ -2,6 +2,40 @@ const fileDB = require('./file');
 const recordUtils = require('./record');
 const vaultEvents = require('../events');
 
+function createBackup() {
+  const fs = require('fs');
+  const path = require('path');
+  
+  // Create backups directory if it doesn't exist
+  const backupDir = path.join(__dirname, '..', 'backups');
+  if (!fs.existsSync(backupDir)) {
+    fs.mkdirSync(backupDir);
+  }
+  
+  // Get current date and time for filename
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  const hours = String(now.getHours()).padStart(2, '0');
+  const minutes = String(now.getMinutes()).padStart(2, '0');
+  const seconds = String(now.getSeconds()).padStart(2, '0');
+  
+  // Format: backup_2025-11-04_15-22-10.json
+  const filename = `backup_${year}-${month}-${day}_${hours}-${minutes}-${seconds}.json`;
+  const backupPath = path.join(backupDir, filename);
+  
+  // Read current vault data
+  const data = fileDB.readDB();
+  
+  // Write backup file
+  fs.writeFileSync(backupPath, JSON.stringify(data, null, 2), 'utf8');
+  
+  console.log(`💾 Backup created: ${filename}`);
+  
+  return backupPath;
+}
+
 function addRecord({ name, value }) {
   recordUtils.validateRecord({ name, value });
   const data = fileDB.readDB();
@@ -9,6 +43,10 @@ function addRecord({ name, value }) {
   data.push(newRecord);
   fileDB.writeDB(data);
   vaultEvents.emit('recordAdded', newRecord);
+
+ // Create automatic backup after adding record
+  createBackup();
+
   return newRecord;
 }
 
@@ -34,6 +72,9 @@ function deleteRecord(id) {
   data = data.filter(r => r.id !== id);
   fileDB.writeDB(data);
   vaultEvents.emit('recordDeleted', record);
+
+ // Create automatic backup after adding record
+  createBackup();
   return record;
 }
 
@@ -147,6 +188,7 @@ function exportData() {
   
   return exportPath;
 }
+
 
 module.exports = { addRecord, listRecords, updateRecord, deleteRecord, searchRecords, sortRecords, exportData };
 
