@@ -1,11 +1,10 @@
 const { MongoClient } = require('mongodb');
+require('dotenv').config();  // Load environment variables
 
-// Hardcoded connection string (will move to .env in next step)
-const CONNECTION_STRING = 'mongodb+srv://i233015_db_user:7rK1fmlq74lSc4Bd@cluster0.frqkcya.mongodb.net/?appName=Cluster0';
-
-// Database and collection names
-const DB_NAME = 'nodevault';
-const COLLECTION_NAME = 'records';
+// Get connection string from environment variables
+const CONNECTION_STRING = process.env.MONGODB_URI;
+const DB_NAME = process.env.DB_NAME || 'nodevault';
+const COLLECTION_NAME = process.env.COLLECTION_NAME || 'records';
 
 let client;
 let db;
@@ -15,6 +14,11 @@ let collection;
 async function connect() {
   try {
     if (!client) {
+      // Check if connection string is provided
+      if (!CONNECTION_STRING) {
+        throw new Error('MONGODB_URI is not defined in .env file');
+      }
+      
       client = new MongoClient(CONNECTION_STRING);
       await client.connect();
       db = client.db(DB_NAME);
