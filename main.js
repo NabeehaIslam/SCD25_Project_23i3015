@@ -16,9 +16,11 @@ function menu() {
 4. Delete Record
 5. Search Records
 6. Sort Records
-7. Exit
+7. Export Data
+8. Exit
 =====================
   `);
+
 
   rl.question('Choose option: ', ans => {
     switch (ans.trim()) {
@@ -115,7 +117,18 @@ function menu() {
           });
         });
         break;
-      case '7':
+	case '7':
+        // Export Data functionality
+        try {
+          const exportPath = db.exportData();
+          console.log('✅ Data exported successfully to export.txt');
+          console.log(`📄 File location: ${exportPath}`);
+        } catch (err) {
+          console.log('❌ Error exporting data:', err.message);
+        }
+        menu();
+        break;
+      case '8':
         console.log('👋 Exiting NodeVault...');
         rl.close();
         break;

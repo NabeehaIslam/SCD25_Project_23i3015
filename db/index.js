@@ -92,6 +92,62 @@ function sortRecords(sortBy, order) {
   
   return sortedData;
 }
-module.exports = { addRecord, listRecords, updateRecord, deleteRecord, searchRecords, sortRecords };
+
+function exportData() {
+  // Get all records from database
+  const data = fileDB.readDB();
+  
+  // Get current date and time for the header
+  const now = new Date();
+  const exportDate = now.toLocaleDateString();
+  const exportTime = now.toLocaleTimeString();
+  
+  // Build the export file content
+  let content = '';
+  
+  // Header section
+  content += '=================================================\n';
+  content += '           NODEVAULT DATA EXPORT\n';
+  content += '=================================================\n';
+  content += `File Name: export.txt\n`;
+  content += `Export Date: ${exportDate}\n`;
+  content += `Export Time: ${exportTime}\n`;
+  content += `Total Records: ${data.length}\n`;
+  content += '=================================================\n\n';
+  
+  // Records section
+  if (data.length === 0) {
+    content += 'No records found in the vault.\n';
+  } else {
+    content += 'RECORDS:\n';
+    content += '-------------------------------------------------\n\n';
+    
+    // Add each record
+    data.forEach((record, index) => {
+      const createdDate = new Date(record.id).toLocaleString();
+      content += `Record #${index + 1}\n`;
+      content += `  ID: ${record.id}\n`;
+      content += `  Name: ${record.name}\n`;
+      content += `  Value: ${record.value}\n`;
+      content += `  Created: ${createdDate}\n`;
+      content += '\n';
+    });
+  }
+  
+  // Footer
+  content += '-------------------------------------------------\n';
+  content += 'End of Export\n';
+  
+  // Write to export.txt file in project root directory
+  const fs = require('fs');
+  const path = require('path');
+  const exportPath = path.join(__dirname, '..', 'export.txt');
+  
+  fs.writeFileSync(exportPath, content, 'utf8');
+  
+  return exportPath;
+}
+
+module.exports = { addRecord, listRecords, updateRecord, deleteRecord, searchRecords, sortRecords, exportData };
 
 
