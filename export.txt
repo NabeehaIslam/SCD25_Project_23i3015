@@ -3,36 +3,25 @@
 =================================================
 File Name: export.txt
 Export Date: 11/23/2025
-Export Time: 6:49:59 PM
-Total Records: 4
+Export Time: 8:24:34 PM
+Total Records: 2
+Database: MongoDB
 =================================================
 
 RECORDS:
 -------------------------------------------------
 
 Record #1
-  ID: 1763835059979
+  ID: 1763911353193
   Name: Nabeeha
-  Value: 20
-  Created: 11/22/2025, 11:10:59 PM
+  Value: 56
+  Created: 11/23/2025, 8:22:33 PM
 
 Record #2
-  ID: 1763835077131
-  Name: Ummara
-  Value: 1
-  Created: 11/22/2025, 11:11:17 PM
-
-Record #3
-  ID: 1763903861498
-  Name: Warda
-  Value: 88
-  Created: 11/23/2025, 6:17:41 PM
-
-Record #4
-  ID: 1763905787494
-  Name: zara 
-  Value: 404
-  Created: 11/23/2025, 6:49:47 PM
+  ID: 1763911455272
+  Name: zara
+  Value: 55
+  Created: 11/23/2025, 8:24:15 PM
 
 -------------------------------------------------
 End of Export

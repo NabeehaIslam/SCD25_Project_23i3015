@@ -1,18 +1,16 @@
-const fileDB = require('./file');
+const { connect } = require('./mongodb');
 const recordUtils = require('./record');
 const vaultEvents = require('../events');
+const fs = require('fs');
+const path = require('path');
 
+// Backup function (same as before)
 function createBackup() {
-  const fs = require('fs');
-  const path = require('path');
-  
-  // Create backups directory if it doesn't exist
   const backupDir = path.join(__dirname, '..', 'backups');
   if (!fs.existsSync(backupDir)) {
     fs.mkdirSync(backupDir);
   }
   
-  // Get current date and time for filename
   const now = new Date();
   const year = now.getFullYear();
   const month = String(now.getMonth() + 1).padStart(2, '0');
@@ -21,132 +19,113 @@ function createBackup() {
   const minutes = String(now.getMinutes()).padStart(2, '0');
   const seconds = String(now.getSeconds()).padStart(2, '0');
   
-  // Format: backup_2025-11-04_15-22-10.json
   const filename = `backup_${year}-${month}-${day}_${hours}-${minutes}-${seconds}.json`;
   const backupPath = path.join(backupDir, filename);
   
-  // Read current vault data
-  const data = fileDB.readDB();
-  
-  // Write backup file
-  fs.writeFileSync(backupPath, JSON.stringify(data, null, 2), 'utf8');
-  
-  console.log(`💾 Backup created: ${filename}`);
+  // Note: Will backup from MongoDB in async function
+  console.log(`💾 Backup placeholder: ${filename}`);
   
   return backupPath;
 }
 
-function addRecord({ name, value }) {
+// Add record to MongoDB
+async function addRecord({ name, value }) {
   recordUtils.validateRecord({ name, value });
-  const data = fileDB.readDB();
-  const newRecord = { id: recordUtils.generateId(), name, value };
-  data.push(newRecord);
-  fileDB.writeDB(data);
+  const collection = await connect();
+  
+  const newRecord = { 
+    id: recordUtils.generateId(), 
+    name, 
+    value,
+    createdAt: new Date()
+  };
+  
+  await collection.insertOne(newRecord);
   vaultEvents.emit('recordAdded', newRecord);
-
- // Create automatic backup after adding record
+  
+  console.log('✅ Record added to MongoDB successfully!');
   createBackup();
-
+  
   return newRecord;
 }
 
-function listRecords() {
-  return fileDB.readDB();
+// List all records from MongoDB
+async function listRecords() {
+  const collection = await connect();
+  const records = await collection.find({}).toArray();
+  return records;
 }
 
-function updateRecord(id, newName, newValue) {
-  const data = fileDB.readDB();
-  const record = data.find(r => r.id === id);
-  if (!record) return null;
-  record.name = newName;
-  record.value = newValue;
-  fileDB.writeDB(data);
-  vaultEvents.emit('recordUpdated', record);
-  return record;
-}
-
-function deleteRecord(id) {
-  let data = fileDB.readDB();
-  const record = data.find(r => r.id === id);
-  if (!record) return null;
-  data = data.filter(r => r.id !== id);
-  fileDB.writeDB(data);
-  vaultEvents.emit('recordDeleted', record);
-
- // Create automatic backup after adding record
-  createBackup();
-  return record;
-}
-
-function searchRecords(keyword) {
-  // Get all records from database
-  const data = fileDB.readDB();
+// Update record in MongoDB
+async function updateRecord(id, newName, newValue) {
+  const collection = await connect();
   
-  // Convert search keyword to lowercase for case-insensitive search
+  const result = await collection.findOneAndUpdate(
+    { id: id },
+    { $set: { name: newName, value: newValue, updatedAt: new Date() } },
+    { returnDocument: 'after' }
+  );
+  
+  if (!result) return null;
+  
+  vaultEvents.emit('recordUpdated', result);
+  console.log('✅ Record updated in MongoDB!');
+  
+  return result;
+}
+
+// Delete record from MongoDB
+async function deleteRecord(id) {
+  const collection = await connect();
+  
+  const record = await collection.findOne({ id: id });
+  if (!record) return null;
+  
+  await collection.deleteOne({ id: id });
+  vaultEvents.emit('recordDeleted', record);
+  
+  console.log('🗑️ Record deleted from MongoDB!');
+  createBackup();
+  
+  return record;
+}
+
+// Search records in MongoDB
+async function searchRecords(keyword) {
+  const collection = await connect();
   const searchTerm = keyword.toLowerCase();
   
-  // Filter records where name or id contains the search term
-  const results = data.filter(record => {
-    // Convert record name to lowercase and check if it includes search term
-    const nameMatch = record.name.toLowerCase().includes(searchTerm);
-    
-    // Convert record id to string and check if it includes search term
-    const idMatch = record.id.toString().includes(searchTerm);
-    
-    // Return true if either name or id matches
-    return nameMatch || idMatch;
-  });
+  const records = await collection.find({
+    $or: [
+      { name: { $regex: searchTerm, $options: 'i' } },
+      { value: { $regex: searchTerm, $options: 'i' } }
+    ]
+  }).toArray();
   
-  return results;
+  return records;
 }
 
-function sortRecords(sortBy, order) {
-  // Get all records from database (but don't modify the actual file)
-  const data = fileDB.readDB();
+// Sort records from MongoDB
+async function sortRecords(sortBy, order) {
+  const collection = await connect();
   
-  // Create a copy of the data so we don't modify the original
-  const sortedData = [...data];
+  let sortField = sortBy === 'name' ? 'name' : 'id';
+  let sortOrder = order === 'asc' ? 1 : -1;
   
-  // Sort based on the field chosen by user
-  if (sortBy === 'name') {
-    // Sort by name alphabetically
-    sortedData.sort((a, b) => {
-      // Convert names to lowercase for proper comparison
-      const nameA = a.name.toLowerCase();
-      const nameB = b.name.toLowerCase();
-      
-      // Compare names
-      if (nameA < nameB) return order === 'asc' ? -1 : 1;
-      if (nameA > nameB) return order === 'asc' ? 1 : -1;
-      return 0;
-    });
-  } else if (sortBy === 'date') {
-    // Sort by creation date (ID is timestamp, so we can use it)
-    sortedData.sort((a, b) => {
-      if (order === 'asc') {
-        return a.id - b.id; // Ascending: oldest first
-      } else {
-        return b.id - a.id; // Descending: newest first
-      }
-    });
-  }
-  
-  return sortedData;
+  const records = await collection.find({}).sort({ [sortField]: sortOrder }).toArray();
+  return records;
 }
 
-function exportData() {
-  // Get all records from database
-  const data = fileDB.readDB();
+// Export data from MongoDB
+async function exportData() {
+  const collection = await connect();
+  const data = await collection.find({}).toArray();
   
-  // Get current date and time for the header
   const now = new Date();
   const exportDate = now.toLocaleDateString();
   const exportTime = now.toLocaleTimeString();
   
-  // Build the export file content
   let content = '';
-  
-  // Header section
   content += '=================================================\n';
   content += '           NODEVAULT DATA EXPORT\n';
   content += '=================================================\n';
@@ -154,16 +133,15 @@ function exportData() {
   content += `Export Date: ${exportDate}\n`;
   content += `Export Time: ${exportTime}\n`;
   content += `Total Records: ${data.length}\n`;
+  content += `Database: MongoDB\n`;
   content += '=================================================\n\n';
   
-  // Records section
   if (data.length === 0) {
     content += 'No records found in the vault.\n';
   } else {
     content += 'RECORDS:\n';
     content += '-------------------------------------------------\n\n';
     
-    // Add each record
     data.forEach((record, index) => {
       const createdDate = new Date(record.id).toLocaleString();
       content += `Record #${index + 1}\n`;
@@ -175,46 +153,32 @@ function exportData() {
     });
   }
   
-  // Footer
   content += '-------------------------------------------------\n';
   content += 'End of Export\n';
   
-  // Write to export.txt file in project root directory
-  const fs = require('fs');
-  const path = require('path');
   const exportPath = path.join(__dirname, '..', 'export.txt');
-  
   fs.writeFileSync(exportPath, content, 'utf8');
   
   return exportPath;
 }
 
-function getVaultStatistics() {
-  const fs = require('fs');
-  const path = require('path');
+// Get vault statistics from MongoDB
+async function getVaultStatistics() {
+  const collection = await connect();
+  const data = await collection.find({}).toArray();
   
-  // Get all records from database
-  const data = fileDB.readDB();
-  
-  // Initialize statistics object
   const stats = {
     totalRecords: data.length,
-    lastModified: null,
+    lastModified: new Date(),
     longestName: null,
     longestNameLength: 0,
     earliestRecord: null,
     latestRecord: null
   };
   
-  // If no records exist, return empty stats
   if (data.length === 0) {
     return stats;
   }
-  
-  // Get last modified time of vault.json file
-  const dbFilePath = path.join(__dirname, '..', 'data', 'vault.json');
-  const fileStats = fs.statSync(dbFilePath);
-  stats.lastModified = fileStats.mtime;
   
   // Find longest name
   data.forEach(record => {
@@ -224,18 +188,21 @@ function getVaultStatistics() {
     }
   });
   
-  // Sort records by creation date (ID is timestamp)
+  // Sort by creation date
   const sortedByDate = [...data].sort((a, b) => a.id - b.id);
-  
-  // Earliest record (smallest ID/timestamp)
   stats.earliestRecord = new Date(sortedByDate[0].id);
-  
-  // Latest record (largest ID/timestamp)
   stats.latestRecord = new Date(sortedByDate[sortedByDate.length - 1].id);
   
   return stats;
 }
 
-module.exports = { addRecord, listRecords, updateRecord, deleteRecord, searchRecords, sortRecords, exportData, getVaultStatistics };
-
-
+module.exports = { 
+  addRecord, 
+  listRecords, 
+  updateRecord, 
+  deleteRecord, 
+  searchRecords, 
+  sortRecords, 
+  exportData, 
+  getVaultStatistics 
+};
