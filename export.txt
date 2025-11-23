@@ -3,8 +3,8 @@
 =================================================
 File Name: export.txt
 Export Date: 11/23/2025
-Export Time: 8:59:56 PM
-Total Records: 2
+Export Time: 9:16:43 PM
+Total Records: 4
 Database: MongoDB
 =================================================
 
@@ -22,6 +22,18 @@ Record #2
   Name: zara
   Value: 55
   Created: 11/23/2025, 8:24:15 PM
+
+Record #3
+  ID: 1763914293695
+  Name: Alishba
+  Value: 36
+  Created: 11/23/2025, 9:11:33 PM
+
+Record #4
+  ID: 1763914336594
+  Name: Aleena
+  Value: 007
+  Created: 11/23/2025, 9:12:16 PM
 
 -------------------------------------------------
 End of Export

@@ -4,8 +4,10 @@ const vaultEvents = require('../events');
 const fs = require('fs');
 const path = require('path');
 
-// Backup function (same as before)
-function createBackup() {
+async function createBackup() {
+  const fs = require('fs');
+  const path = require('path');
+  
   const backupDir = path.join(__dirname, '..', 'backups');
   if (!fs.existsSync(backupDir)) {
     fs.mkdirSync(backupDir);
@@ -22,8 +24,14 @@ function createBackup() {
   const filename = `backup_${year}-${month}-${day}_${hours}-${minutes}-${seconds}.json`;
   const backupPath = path.join(backupDir, filename);
   
-  // Note: Will backup from MongoDB in async function
-  console.log(`💾 Backup placeholder: ${filename}`);
+  // Read current data from MongoDB
+  const collection = await connect();
+  const data = await collection.find({}).toArray();
+  
+  // Write backup file
+  fs.writeFileSync(backupPath, JSON.stringify(data, null, 2), 'utf8');
+  
+  console.log(`💾 Backup created: ${filename}`);
   
   return backupPath;
 }
@@ -44,7 +52,7 @@ async function addRecord({ name, value }) {
   vaultEvents.emit('recordAdded', newRecord);
   
   console.log('✅ Record added to MongoDB successfully!');
-  createBackup();
+   await createBackup(); 
   
   return newRecord;
 }
@@ -85,7 +93,7 @@ async function deleteRecord(id) {
   vaultEvents.emit('recordDeleted', record);
   
   console.log('🗑️ Record deleted from MongoDB!');
-  createBackup();
+    await createBackup(); 
   
   return record;
 }
