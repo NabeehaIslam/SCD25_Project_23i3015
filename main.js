@@ -15,7 +15,8 @@ function menu() {
 3. Update Record
 4. Delete Record
 5. Search Records
-6. Exit
+6. Sort Records
+7. Exit
 =====================
   `);
 
@@ -77,8 +78,44 @@ function menu() {
           menu();
         });
         break;
-
-      case '6':
+	
+	case '6':
+        // Sort Records functionality
+        rl.question('Choose field to sort by (name/date): ', sortBy => {
+          // Validate user input
+          if (sortBy !== 'name' && sortBy !== 'date') {
+            console.log('❌ Invalid option. Please choose "name" or "date".');
+            menu();
+            return;
+          }
+          
+          rl.question('Choose order (asc/desc): ', order => {
+            // Validate user input
+            if (order !== 'asc' && order !== 'desc') {
+              console.log('❌ Invalid option. Please choose "asc" or "desc".');
+              menu();
+              return;
+            }
+            
+            // Get sorted records (doesn't modify the file)
+            const sorted = db.sortRecords(sortBy, order);
+            
+            // Display sorted records
+            if (sorted.length === 0) {
+              console.log('No records to sort.');
+            } else {
+              console.log('\nSorted Records:');
+              sorted.forEach((r, index) => {
+                // Convert timestamp ID to readable date
+                const date = new Date(r.id).toLocaleDateString();
+                console.log(`${index + 1}. ID: ${r.id} | Name: ${r.name} | Value: ${r.value} | Created: ${date}`);
+              });
+            }
+            menu();
+          });
+        });
+        break;
+      case '7':
         console.log('👋 Exiting NodeVault...');
         rl.close();
         break;

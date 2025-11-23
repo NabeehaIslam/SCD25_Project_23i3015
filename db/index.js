@@ -37,8 +37,6 @@ function deleteRecord(id) {
   return record;
 }
 
-module.exports = { addRecord, listRecords, updateRecord, deleteRecord, searchRecords };
-
 function searchRecords(keyword) {
   // Get all records from database
   const data = fileDB.readDB();
@@ -60,3 +58,40 @@ function searchRecords(keyword) {
   
   return results;
 }
+
+function sortRecords(sortBy, order) {
+  // Get all records from database (but don't modify the actual file)
+  const data = fileDB.readDB();
+  
+  // Create a copy of the data so we don't modify the original
+  const sortedData = [...data];
+  
+  // Sort based on the field chosen by user
+  if (sortBy === 'name') {
+    // Sort by name alphabetically
+    sortedData.sort((a, b) => {
+      // Convert names to lowercase for proper comparison
+      const nameA = a.name.toLowerCase();
+      const nameB = b.name.toLowerCase();
+      
+      // Compare names
+      if (nameA < nameB) return order === 'asc' ? -1 : 1;
+      if (nameA > nameB) return order === 'asc' ? 1 : -1;
+      return 0;
+    });
+  } else if (sortBy === 'date') {
+    // Sort by creation date (ID is timestamp, so we can use it)
+    sortedData.sort((a, b) => {
+      if (order === 'asc') {
+        return a.id - b.id; // Ascending: oldest first
+      } else {
+        return b.id - a.id; // Descending: newest first
+      }
+    });
+  }
+  
+  return sortedData;
+}
+module.exports = { addRecord, listRecords, updateRecord, deleteRecord, searchRecords, sortRecords };
+
+
