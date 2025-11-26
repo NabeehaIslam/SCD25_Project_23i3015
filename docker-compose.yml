@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  # MongoDB Service
+  mongo:
+    image: mongo:latest
+    container_name: mongo_compose
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: admin123
+    volumes:
+      - mongodb_data_compose:/data/db
+    networks:
+      - scd-network-compose
+
+  # Backend Service  
+  backend:
+    image: scd-project-app-2:latest
+    container_name: backend_compose
+    restart: unless-stopped
+    stdin_open: true
+    tty: true
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env.custom
+    environment:
+      PORT: 3000
+    volumes:
+      - app_data_compose:/app
+      - backend_backups_compose:/app/backups
+    networks:
+      - scd-network-compose
+    depends_on:
+      - mongo
+    command: tail -f /dev/null
+
+networks:
+  scd-network-compose:
+    driver: bridge
+
+volumes:
+  mongodb_data_compose:
+    driver: local
+  app_data_compose:
+    driver: local
+  backend_backups_compose:
+    driver: local

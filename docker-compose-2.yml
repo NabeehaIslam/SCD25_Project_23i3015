@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  # MongoDB Service
+  mongo:
+    image: mongo:latest
+    container_name: mongo_local
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: admin123
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - app-network
+
+  # Backend Service - BUILD from Dockerfile
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: scd-project-backend:local
+    container_name: backend_local
+    restart: unless-stopped
+    stdin_open: true
+    tty: true
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: 3000
+      MONGODB_URI: mongodb://admin:admin123@mongo:27017/nodevault?authSource=admin
+      DB_NAME: nodevault
+      COLLECTION_NAME: records
+    volumes:
+      - app_data:/app
+      - backend_backups:/app/backups
+    networks:
+      - app-network
+    depends_on:
+      - mongo
+    command: tail -f /dev/null
+
+networks:
+  app-network:
+    driver: bridge
+
+volumes:
+  mongodb_data:
+    driver: local
+  app_data:
+    driver: local
+  backend_backups:
+    driver: local

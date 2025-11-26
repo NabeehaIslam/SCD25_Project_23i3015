@@ -19,6 +19,7 @@
   "homepage": "https://github.com/NabeehaIslam/SCD25_Project_23i3015#readme",
   "dependencies": {
     "dotenv": "^17.2.3",
-    "mongodb": "^7.0.0"
+    "mongodb": "^7.0.0",
+    "mongosh": "^2.5.9"
   }
 }

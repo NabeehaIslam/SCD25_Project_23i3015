@@ -1,0 +1,27 @@
+=================================================
+           NODEVAULT DATA EXPORT
+=================================================
+File Name: export.txt
+Export Date: 11/26/2025
+Export Time: 2:23:25 PM
+Total Records: 2
+Database: MongoDB
+=================================================
+
+RECORDS:
+-------------------------------------------------
+
+Record #1
+  ID: 1764007799569
+  Name: Samreen
+  Value: 44
+  Created: 11/24/2025, 6:09:59 PM
+
+Record #2
+  ID: 1764166886844
+  Name: Nabeeha
+  Value: 6789
+  Created: 11/26/2025, 2:21:26 PM
+
+-------------------------------------------------
+End of Export
